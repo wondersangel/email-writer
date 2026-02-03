@@ -1,48 +1,31 @@
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 智能電郵助理 (Pro)</title>
+    <title>AI 電郵指令生成器 (無 API 版)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { font-family: 'Segoe UI', Microsoft JhengHei, sans-serif; background-color: #f3f4f6; }
-        .tab-active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 600; }
+        body { font-family: 'Segoe UI', Microsoft JhengHei, sans-serif; background-color: #f0fdf4; } /* 改為綠色系代表免費/安全 */
+        .tab-active { border-bottom: 2px solid #16a34a; color: #16a34a; font-weight: 600; }
         .tab-inactive { color: #6b7280; }
-        .tab-inactive:hover { color: #374151; }
-        /* 載入動畫 */
-        .loader {
-            border: 3px solid #f3f3f3;
-            border-radius: 50%;
-            border-top: 3px solid #3498db;
-            width: 20px;
-            height: 20px;
-            -webkit-animation: spin 1s linear infinite; /* Safari */
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
     </style>
 </head>
 <body class="h-screen flex flex-col">
 
-    <nav class="bg-white shadow-sm p-4 flex justify-between items-center z-10">
+    <nav class="bg-white shadow-sm p-4 flex justify-between items-center z-10 border-b border-green-100">
         <div class="flex items-center gap-3">
-            <div class="bg-blue-600 text-white p-2 rounded-lg"><i class="fa-solid fa-envelope-open-text"></i></div>
-            <h1 class="text-xl font-bold text-gray-800">AI 智能電郵助理</h1>
-        </div>
-        <div class="flex items-center gap-2">
-            <div class="relative group">
-                <input type="password" id="apiKey" placeholder="貼上 OpenAI API Key (sk-...)" 
-                    class="border border-gray-300 rounded-full px-4 py-1.5 text-sm w-64 focus:outline-none focus:border-blue-500 transition">
-                <div class="absolute right-3 top-2 text-gray-400 cursor-help" title="Key 僅在本地瀏覽器使用，不會上傳伺服器">
-                    <i class="fa-solid fa-lock"></i>
-                </div>
+            <div class="bg-green-600 text-white p-2 rounded-lg"><i class="fa-solid fa-robot"></i></div>
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">AI 電郵指令生成器</h1>
+                <p class="text-xs text-gray-500">免 API Key • 搭配免費 ChatGPT/Gemini 使用</p>
             </div>
         </div>
+        <a href="https://chatgpt.com/" target="_blank" class="text-sm text-green-600 hover:text-green-700 font-semibold">
+            打開 ChatGPT <i class="fa-solid fa-external-link-alt ml-1"></i>
+        </a>
     </nav>
 
     <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -50,113 +33,83 @@
         <div class="w-full md:w-1/2 p-6 overflow-y-auto bg-gray-50 border-r border-gray-200">
             
             <div class="flex border-b border-gray-200 mb-6">
-                <button onclick="switchMode('write')" id="tab-write" class="tab-active flex-1 py-3 text-center transition">
-                    <i class="fa-solid fa-pen-nib mr-2"></i>撰寫新郵件
-                </button>
-                <button onclick="switchMode('reply')" id="tab-reply" class="tab-inactive flex-1 py-3 text-center transition">
-                    <i class="fa-solid fa-reply mr-2"></i>回覆郵件
-                </button>
-                <button onclick="switchMode('polish')" id="tab-polish" class="tab-inactive flex-1 py-3 text-center transition">
-                    <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>潤飾/翻譯
-                </button>
+                <button onclick="switchMode('write')" id="tab-write" class="tab-active flex-1 py-3 text-center transition"><i class="fa-solid fa-pen-nib mr-2"></i>撰寫</button>
+                <button onclick="switchMode('reply')" id="tab-reply" class="tab-inactive flex-1 py-3 text-center transition"><i class="fa-solid fa-reply mr-2"></i>回覆</button>
+                <button onclick="switchMode('polish')" id="tab-polish" class="tab-inactive flex-1 py-3 text-center transition"><i class="fa-solid fa-magic mr-2"></i>潤飾</button>
             </div>
 
             <div class="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">收件對象</label>
-                    <select id="recipient" class="w-full p-2 border border-gray-300 rounded-md bg-white">
-                        <option value="Boss">上司 (Boss) - 尊重、匯報</option>
-                        <option value="Client">客戶 (Client) - 專業、禮貌</option>
-                        <option value="Colleague">同事 (Colleague) - 協作、友善</option>
-                        <option value="Subordinate">下屬 (Subordinate) - 清晰、指示</option>
-                        <option value="General">一般 (General)</option>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">對象</label>
+                    <select id="recipient" class="w-full p-2 border border-gray-300 rounded bg-white">
+                        <option value="Boss">上司 (Boss)</option>
+                        <option value="Client">客戶 (Client)</option>
+                        <option value="Colleague">同事 (Colleague)</option>
+                        <option value="Subordinate">下屬 (Subordinate)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">行文語氣</label>
-                    <select id="tone" class="w-full p-2 border border-gray-300 rounded-md bg-white">
-                        <option value="Professional & Formal">專業正式 (Professional)</option>
-                        <option value="Friendly & Warm">親切友善 (Friendly)</option>
-                        <option value="Firm & Direct">堅定直接 (Firm)</option>
-                        <option value="Apologetic & Sincere">誠懇致歉 (Apologetic)</option>
-                        <option value="Persuasive">具說服力 (Persuasive)</option>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">語氣</label>
+                    <select id="tone" class="w-full p-2 border border-gray-300 rounded bg-white">
+                        <option value="Professional & Formal">專業正式</option>
+                        <option value="Friendly & Warm">親切友善</option>
+                        <option value="Firm & Direct">堅定直接</option>
+                        <option value="Apologetic">誠懇致歉</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">生成語言</label>
-                    <select id="language" class="w-full p-2 border border-gray-300 rounded-md bg-white">
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">目標語言</label>
+                    <select id="language" class="w-full p-2 border border-gray-300 rounded bg-white">
                         <option value="Traditional Chinese (Hong Kong Business Style)">繁體中文 (商務)</option>
                         <option value="English (Business Professional)">English (Business)</option>
-                        <option value="Japanese (Keigo/Business)">日本語 (商務敬語)</option>
-                        <option value="Korean (Business)">한국어 (商務)</option>
+                        <option value="Japanese (Keigo)">日本語 (敬語)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">篇幅長度</label>
-                    <select id="length" class="w-full p-2 border border-gray-300 rounded-md bg-white">
-                        <option value="Standard">標準 (Standard)</option>
-                        <option value="Concise">精簡 (Concise)</option>
-                        <option value="Detailed">詳細 (Detailed)</option>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">長度</label>
+                    <select id="length" class="w-full p-2 border border-gray-300 rounded bg-white">
+                        <option value="Standard">標準</option>
+                        <option value="Concise">精簡 (重點即可)</option>
+                        <option value="Detailed">詳細</option>
                     </select>
                 </div>
             </div>
 
             <div id="input-container" class="space-y-4">
-                
                 <div id="received-email-group" class="hidden">
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">
-                        <i class="fa-solid fa-inbox text-blue-500 mr-1"></i> 貼上收到的電郵內容
-                    </label>
-                    <textarea id="receivedText" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="貼上對方的郵件內容..."></textarea>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">對方來信內容</label>
+                    <textarea id="receivedText" rows="3" class="w-full p-3 border border-gray-300 rounded focus:border-green-500 outline-none" placeholder="貼上對方寄來的信..."></textarea>
                 </div>
-
                 <div>
-                    <label id="main-input-label" class="block text-sm font-semibold text-gray-700 mb-1">
-                        <i class="fa-solid fa-pen text-green-600 mr-1"></i> 
-                        <span id="label-text">輸入郵件重點 / 目的</span>
-                    </label>
-                    <textarea id="userPoints" rows="6" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="例如：通知下週一開會，請大家準備月度報告..."></textarea>
+                    <label id="main-input-label" class="block text-sm font-semibold text-gray-700 mb-1">您的重點 / 目的</label>
+                    <textarea id="userPoints" rows="5" class="w-full p-3 border border-gray-300 rounded focus:border-green-500 outline-none" placeholder="輸入你想表達的重點..."></textarea>
                 </div>
-
             </div>
 
-            <div class="mt-6">
-                <button onclick="generateEmail()" id="generateBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition flex justify-center items-center gap-2 shadow-lg">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> 立即生成電郵
-                </button>
-            </div>
-            
-            <p class="text-xs text-gray-400 mt-4 text-center">
-                提示：請確保已在右上角輸入正確的 API Key。
-            </p>
+            <button onclick="generatePrompt()" class="mt-6 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow transition flex justify-center items-center gap-2">
+                <i class="fa-solid fa-code"></i> 生成指令 (Prompt)
+            </button>
         </div>
 
-        <div class="w-full md:w-1/2 p-6 bg-white flex flex-col h-full">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-lg font-bold text-gray-700">生成預覽</h2>
-                <div class="flex gap-2">
-                    <button onclick="copyToClipboard()" class="text-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded text-gray-600 border border-gray-300 transition">
-                        <i class="fa-regular fa-copy mr-1"></i> 複製
-                    </button>
-                </div>
+        <div class="w-full md:w-1/2 p-6 bg-white flex flex-col">
+            <h2 class="text-lg font-bold text-gray-700 mb-2">您的專屬指令</h2>
+            <p class="text-sm text-gray-500 mb-4">請複製下方內容，貼給 ChatGPT、Gemini 或 Claude 即可。</p>
+            
+            <div class="flex-1 relative">
+                <textarea id="outputPrompt" readonly class="w-full h-full p-4 bg-gray-50 border border-gray-200 rounded-lg text-gray-600 font-mono text-sm resize-none focus:outline-none" placeholder="這裡會出現生成的指令..."></textarea>
+                
+                <button onclick="copyToClipboard()" class="absolute top-4 right-4 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 px-4 py-2 rounded shadow-sm transition">
+                    <i class="fa-regular fa-copy"></i> 複製指令
+                </button>
             </div>
 
-            <div class="flex-1 border border-gray-200 rounded-lg p-6 bg-gray-50 overflow-y-auto shadow-inner relative">
-                
-                <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/80 flex flex-col items-center justify-center z-20">
-                    <div class="loader mb-3"></div>
-                    <p class="text-gray-500 font-medium animate-pulse">AI 正在思考與撰寫中...</p>
-                </div>
-
-                <div class="mb-4">
-                    <label class="block text-xs uppercase text-gray-400 font-bold mb-1">Subject</label>
-                    <input type="text" id="outputSubject" class="w-full font-bold text-gray-800 bg-transparent border-b border-gray-300 focus:border-blue-500 focus:outline-none pb-1" placeholder="生成後顯示標題...">
-                </div>
-
-                <div class="h-full">
-                    <label class="block text-xs uppercase text-gray-400 font-bold mb-1">Body</label>
-                    <textarea id="outputBody" class="w-full h-[calc(100%-2rem)] bg-transparent border-none resize-none focus:ring-0 text-gray-700 leading-relaxed" placeholder="生成的電郵內容將顯示在這裡..."></textarea>
-                </div>
+            <div class="mt-4 flex gap-3">
+                <a href="https://chatgpt.com/" target="_blank" class="flex-1 text-center py-2 bg-gray-800 hover:bg-gray-900 text-white rounded transition">
+                    <i class="fa-solid fa-robot mr-1"></i> 去 ChatGPT 貼上
+                </a>
+                <a href="https://gemini.google.com/" target="_blank" class="flex-1 text-center py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition">
+                    <i class="fa-solid fa-star mr-1"></i> 去 Gemini 貼上
+                </a>
             </div>
         </div>
     </div>
@@ -164,48 +117,29 @@
     <script>
         let currentMode = 'write';
 
-        // 切換模式邏輯
         function switchMode(mode) {
             currentMode = mode;
-            
-            // 更新 Tab 樣式
             ['write', 'reply', 'polish'].forEach(m => {
                 const btn = document.getElementById(`tab-${m}`);
-                if (m === mode) {
-                    btn.className = 'tab-active flex-1 py-3 text-center transition cursor-default';
-                } else {
-                    btn.className = 'tab-inactive flex-1 py-3 text-center transition cursor-pointer';
-                }
+                btn.className = m === mode ? 'tab-active flex-1 py-3 text-center transition' : 'tab-inactive flex-1 py-3 text-center transition';
             });
 
-            // 更新輸入框顯示狀態
             const receivedGroup = document.getElementById('received-email-group');
-            const labelText = document.getElementById('label-text');
-            const userPoints = document.getElementById('userPoints');
-
+            const labelText = document.getElementById('main-input-label');
+            
             if (mode === 'write') {
                 receivedGroup.classList.add('hidden');
-                labelText.innerText = "輸入郵件重點 / 目的";
-                userPoints.placeholder = "例如：通知團隊下週五下午三點進行季度檢討會議，地點在 301 會議室...";
+                labelText.innerText = "輸入郵件重點";
             } else if (mode === 'reply') {
                 receivedGroup.classList.remove('hidden');
-                labelText.innerText = "您的回覆重點 / 意向";
-                userPoints.placeholder = "例如：同意對方的提議，但時間需要改到下週二。感謝對方的耐心...";
+                labelText.innerText = "您的回覆意向";
             } else if (mode === 'polish') {
                 receivedGroup.classList.add('hidden');
-                labelText.innerText = "貼上需要潤飾或翻譯的草稿";
-                userPoints.placeholder = "貼上您寫好的草稿（中文或英文皆可），AI 將為您優化語氣並翻譯...";
+                labelText.innerText = "貼上草稿內容";
             }
         }
 
-        // 調用 AI 生成電郵
-        async function generateEmail() {
-            const apiKey = document.getElementById('apiKey').value.trim();
-            if (!apiKey) {
-                alert('請先在右上角輸入您的 OpenAI API Key');
-                return;
-            }
-
+        function generatePrompt() {
             const recipient = document.getElementById('recipient').value;
             const tone = document.getElementById('tone').value;
             const language = document.getElementById('language').value;
@@ -218,111 +152,39 @@
                 return;
             }
 
-            // UI 進入載入狀態
-            document.getElementById('loadingOverlay').classList.remove('hidden');
-            document.getElementById('generateBtn').disabled = true;
-            document.getElementById('generateBtn').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 生成中...';
+            // 組合超級指令 (Prompt Engineering)
+            let prompt = `Act as a professional executive secretary. I need you to write a business email.\n\n`;
+            prompt += `【Settings】\n`;
+            prompt += `- Language: ${language}\n`;
+            prompt += `- Recipient: ${recipient}\n`;
+            prompt += `- Tone: ${tone}\n`;
+            prompt += `- Length: ${length}\n\n`;
 
-            // 建構 System Prompt
-            let systemPrompt = `You are a professional, high-level executive secretary AI. 
-            Your task is to write business emails based on the user's instructions.
-            
-            Target Language: ${language}
-            Tone: ${tone}
-            Recipient Relationship: ${recipient}
-            Length: ${length}
-            
-            IMPORTANT FORMATTING RULES:
-            1. You MUST generate a clear, professional Subject Line.
-            2. The output format must be strictly:
-               Subject: [The Subject Line Here]
-               
-               [The Email Body Here]
-            3. Do not include explanations like "Here is the email". Just output the email content directly.
-            4. Use appropriate greetings and closings based on the recipient and culture chosen.`;
-
-            // 建構 User Prompt
-            let userPrompt = "";
             if (currentMode === 'write') {
-                userPrompt = `Write a new email based on these key points: "${userPoints}"`;
+                prompt += `【Task: Write New Email】\n`;
+                prompt += `Please write an email based on these points:\n"${userPoints}"\n`;
             } else if (currentMode === 'reply') {
-                userPrompt = `I received this email:
-                """${receivedText}"""
-                
-                Please write a reply based on my key points/intention:
-                "${userPoints}"`;
+                prompt += `【Task: Reply to Email】\n`;
+                prompt += `Incoming Email:\n"""${receivedText}"""\n\n`;
+                prompt += `My Reply Intent/Points:\n"${userPoints}"\n`;
             } else if (currentMode === 'polish') {
-                userPrompt = `Please rewrite/polish/translate the following draft to be professional and suitable for the selected language and tone. Keep the original meaning but improve the flow and vocabulary:
-                
-                Original Draft:
-                "${userPoints}"`;
+                prompt += `【Task: Polish/Translate Draft】\n`;
+                prompt += `Please rewrite and improve the following draft:\n"${userPoints}"\n`;
             }
 
-            try {
-                const response = await fetch('https://api.openai.com/v1/chat/completions', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${apiKey}`
-                    },
-                    body: JSON.stringify({
-                        model: "gpt-3.5-turbo", // 如果您有 GPT-4 權限，可改為 "gpt-4"
-                        messages: [
-                            { role: "system", content: systemPrompt },
-                            { role: "user", content: userPrompt }
-                        ],
-                        temperature: 0.7
-                    })
-                });
+            prompt += `\n【Requirements】\n`;
+            prompt += `1. Provide a clear Subject Line.\n`;
+            prompt += `2. Ensure the tone is consistent with the settings.\n`;
+            prompt += `3. Output ONLY the email content (Subject + Body).`;
 
-                const data = await response.json();
-                
-                if (data.error) {
-                    throw new Error(data.error.message);
-                }
-
-                const content = data.choices[0].message.content;
-                
-                // 解析 Subject 和 Body
-                const subjectMatch = content.match(/Subject:\s*(.*)/i);
-                let subject = "";
-                let body = content;
-
-                if (subjectMatch) {
-                    subject = subjectMatch[1].trim();
-                    // 移除 Subject 那一行，保留正文
-                    body = content.replace(/Subject:.*\n*/i, "").trim();
-                }
-
-                // 更新 UI
-                document.getElementById('outputSubject').value = subject;
-                document.getElementById('outputBody').value = body;
-
-            } catch (error) {
-                alert('生成失敗: ' + error.message);
-            } finally {
-                // 恢復 UI 狀態
-                document.getElementById('loadingOverlay').classList.add('hidden');
-                document.getElementById('generateBtn').disabled = false;
-                document.getElementById('generateBtn').innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> 立即生成電郵';
-            }
+            document.getElementById('outputPrompt').value = prompt;
         }
 
-        // 複製功能
         function copyToClipboard() {
-            const subject = document.getElementById('outputSubject').value;
-            const body = document.getElementById('outputBody').value;
-            
-            if (!body) return;
-
-            const fullText = `Subject: ${subject}\n\n${body}`;
-            navigator.clipboard.writeText(fullText).then(() => {
-                const btn = document.querySelector('button[onclick="copyToClipboard()"]');
-                const originalText = btn.innerHTML;
-                btn.innerHTML = '<i class="fa-solid fa-check"></i> 已複製';
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                }, 2000);
+            const prompt = document.getElementById('outputPrompt').value;
+            if(!prompt) return;
+            navigator.clipboard.writeText(prompt).then(() => {
+                alert('指令已複製！現在請點擊下方按鈕前往 ChatGPT/Gemini 貼上即可。');
             });
         }
     </script>
